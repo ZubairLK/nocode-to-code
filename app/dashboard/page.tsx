@@ -32,6 +32,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from '@/components/ui/pagination'
 
 type Listing = {
   id: string
@@ -57,6 +65,11 @@ export default function Dashboard() {
   const [editingListing, setEditingListing] = useState<Listing | null>(null)
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
   const [deletingListing, setDeletingListing] = useState<Listing | null>(null)
+
+  // Pagination state
+  const [currentPage, setCurrentPage] = useState(1)
+  const itemsPerPage = 5 // Show 5 listings per page
+
   const supabase = createClient()
   const router = useRouter()
 
@@ -105,6 +118,8 @@ export default function Dashboard() {
       )
       setFilteredListings(filtered)
     }
+    // Reset to page 1 when filter changes
+    setCurrentPage(1)
   }, [filterStatus, listings])
 
   async function handleLogout() {
@@ -165,6 +180,12 @@ export default function Dashboard() {
     }
   }
 
+  // Calculate pagination
+  const totalPages = Math.ceil(filteredListings.length / itemsPerPage)
+  const startIndex = (currentPage - 1) * itemsPerPage
+  const endIndex = startIndex + itemsPerPage
+  const paginatedListings = filteredListings.slice(startIndex, endIndex)
+
   return (
     <div className="container mx-auto py-10">
       <div className="flex justify-between items-center mb-6">
@@ -194,6 +215,12 @@ export default function Dashboard() {
             <Button onClick={handleAddListing}>Add Listing</Button>
           </div>
         </div>
+
+        {/* Total listings count */}
+        <div className="mb-4 text-sm text-muted-foreground">
+          Total listings: {filteredListings.length}
+        </div>
+
         <Table>
           <TableHeader>
             <TableRow>
@@ -204,7 +231,7 @@ export default function Dashboard() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {filteredListings.map((listing) => (
+            {paginatedListings.map((listing) => (
               <TableRow key={listing.id}>
                 <TableCell className="font-medium">{listing.name}</TableCell>
                 <TableCell>{listing.description}</TableCell>
@@ -231,6 +258,41 @@ export default function Dashboard() {
             ))}
           </TableBody>
         </Table>
+
+        {/* Pagination */}
+        {totalPages > 1 && (
+          <div className="mt-4">
+            <Pagination>
+              <PaginationContent>
+                <PaginationItem>
+                  <PaginationPrevious
+                    onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                    className={currentPage === 1 ? 'pointer-events-none opacity-50' : 'cursor-pointer'}
+                  />
+                </PaginationItem>
+
+                {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+                  <PaginationItem key={page}>
+                    <PaginationLink
+                      onClick={() => setCurrentPage(page)}
+                      isActive={currentPage === page}
+                      className="cursor-pointer"
+                    >
+                      {page}
+                    </PaginationLink>
+                  </PaginationItem>
+                ))}
+
+                <PaginationItem>
+                  <PaginationNext
+                    onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+                    className={currentPage === totalPages ? 'pointer-events-none opacity-50' : 'cursor-pointer'}
+                  />
+                </PaginationItem>
+              </PaginationContent>
+            </Pagination>
+          </div>
+        )}
       </div>
 
       <div className="space-y-4">
